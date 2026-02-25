@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Béjar AR Histórica</title>
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-look-at-component@0.8.0/dist/aframe-look-at-component.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar-nft.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+  </head>
+
+  <body style="margin: 0; overflow: hidden;">
+    <div id="ui-layer">
+      <div class="header">
+        <h1>Béjar Histórica AR</h1>
+        <p>Apunta con tu cámara a los edificios emblemáticos</p>
+      </div>
+
+      <div id="landmark-info" class="landmark-card">
+        <h2 id="landmark-name">Nombre del Edificio</h2>
+        <p id="landmark-history">Historia del lugar...</p>
+      </div>
+
+      <div class="controls">
+        <button class="btn-circle" id="btn-list">☰</button>
+        <button class="btn-circle" id="btn-map">📍</button>
+      </div>
+    </div>
+
+    <div id="ar-instructions">
+      Buscando edificios cercanos...
+    </div>
+
+    <a-scene
+      vr-mode-ui="enabled: false"
+      embedded
+      arjs="sourceType: webcam; debugUIEnabled: false;"
+    >
+      <a-camera gps-camera rotation-reader></a-camera>
+    </a-scene>
+
+    <script type="module">
+      import landmarks from './landmarks.js';
+
+      const scene = document.querySelector('a-scene');
+      const infoCard = document.getElementById('landmark-info');
+      const nameEl = document.getElementById('landmark-name');
+      const historyEl = document.getElementById('landmark-history');
+      const instructions = document.getElementById('ar-instructions');
+
+      // Function to create AR markers
+      const renderLandmarks = () => {
+        landmarks.forEach((place) => {
+          const entity = document.createElement('a-entity');
+          entity.setAttribute('gps-entity-place', `latitude: ${place.lat}; longitude: ${place.lng};`);
+          
+          // Marker visuals (Floating sphere with icon)
+          const sphere = document.createElement('a-sphere');
+          sphere.setAttribute('radius', '2');
+          sphere.setAttribute('color', place.color);
+          sphere.setAttribute('material', 'opacity: 0.8; transparent: true');
+          sphere.setAttribute('animation', 'property: position; to: 0 1 0; dir: alternate; dur: 2000; loop: true');
+          
+          // Text label
+          const label = document.createElement('a-text');
+          label.setAttribute('value', place.name);
+          label.setAttribute('look-at', '[gps-camera]');
+          label.setAttribute('scale', '15 15 15');
+          label.setAttribute('align', 'center');
+          label.setAttribute('position', '0 3 0');
+
+          entity.appendChild(sphere);
+          entity.appendChild(label);
+
+          // Interaction
+          entity.addEventListener('click', () => {
+            showInfo(place);
+          });
+
+          scene.appendChild(entity);
+        });
+      };
+
+      const showInfo = (place) => {
+        nameEl.innerText = place.name;
+        historyEl.innerText = place.history;
+        infoCard.classList.add('active');
+        
+        // Auto hide after 10 seconds
+        setTimeout(() => {
+          infoCard.classList.remove('active');
+        }, 10000);
+      };
+
+      // Initialize
+      window.onload = () => {
+        renderLandmarks();
+        setTimeout(() => {
+            instructions.style.display = 'none';
+        }, 5000);
+      };
+    </script>
+  </body>
+</html>
